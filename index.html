@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="glean-artifact-type" content="web_design">
+  <meta name="description" content="Offline-first Dynamo for Revit student companion with error review, node workflow suggestions, and graph explanation.">
+  <title>Dynamo Sidekick — Student Companion</title>
+  <style>
+    :root {
+      --artifact-background: #ffffff;
+      --artifact-background-light: #f1f3f6;
+      --artifact-background-mid: #e9ecf1;
+      --artifact-border-light: #e3e6ec;
+      --artifact-border-dark: #cdd2db;
+      --artifact-primary-brand: #3559e6;
+      --artifact-primary-highlight: #0d0f14;
+      --artifact-primary-hover: #2442b8;
+      --artifact-selected: #eaeefc;
+      --artifact-text-primary: #11141a;
+      --artifact-text-secondary: #5c6470;
+      --artifact-text-highlight: #e8eefc;
+      --artifact-positive-background: #e8f6ee;
+      --artifact-positive-text: #11141a;
+      --artifact-positive: #159a6a;
+      --artifact-negative: #dc4c4c;
+      --artifact-button-text: #ffffff;
+      --artifact-accent-tint: color-mix(in srgb, var(--artifact-primary-brand) 12%, var(--artifact-background));
+      --artifact-warning-tint: color-mix(in srgb, #d68a13 15%, var(--artifact-background));
+    }
+    html[data-theme='dark'] {
+      --artifact-background: #0a0b0e;
+      --artifact-background-light: #121419;
+      --artifact-background-mid: #181b22;
+      --artifact-border-light: #23262e;
+      --artifact-border-dark: #343844;
+      --artifact-primary-brand: #6a92ff;
+      --artifact-primary-highlight: #f5f7fb;
+      --artifact-primary-hover: #88a8ff;
+      --artifact-selected: #1a2030;
+      --artifact-text-primary: #eef0f4;
+      --artifact-text-secondary: #9aa0ad;
+      --artifact-text-highlight: #14213d;
+      --artifact-positive-background: #0e2a1d;
+      --artifact-positive-text: #c8f5da;
+      --artifact-positive: #46d39a;
+      --artifact-negative: #ff6b6b;
+      --artifact-button-text: #0a0b0e;
+    }
+    * { box-sizing: border-box; }
+    html, body { background: var(--artifact-background); color: var(--artifact-text-primary); }
+    body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.55; letter-spacing: -.005em; }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(1160px, 100%); margin: 0 auto; padding: 23px 30px 56px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; padding-bottom:18px; border-bottom:1px solid var(--artifact-border-light); }
+    .brand { display:flex; align-items:center; gap:11px; font-weight:650; letter-spacing:-.03em; }
+    .brand-mark { width:30px; height:30px; display:grid; place-items:center; border:1px solid var(--artifact-border-dark); border-radius:8px; color:var(--artifact-primary-brand); font-size:11px; font-weight:750; }
+    .offline-tag { display:inline-flex; align-items:center; gap:8px; border-radius:999px; padding:6px 10px; background:var(--artifact-accent-tint); color:var(--artifact-text-primary); font-size:12px; font-weight:600; }
+    .dot { width:7px; height:7px; border-radius:50%; background:var(--artifact-positive); }
+    .hero { max-width:800px; padding:36px 0 25px; }
+    .eyebrow, .section-kicker, .field-label { color:var(--artifact-text-secondary); font-family:"SF Mono","IBM Plex Mono","Cascadia Code",Consolas,monospace; font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; }
+    h1 { margin:9px 0 10px; font-size:clamp(2.25rem,5vw,3.65rem); font-weight:360; line-height:1.03; letter-spacing:-.055em; }
+    .hero-copy { max-width:690px; margin:0; color:var(--artifact-text-secondary); font-size:16px; }
+    .mode-nav { display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; }
+    .mode-nav button { color:var(--artifact-text-primary); background:var(--artifact-background); border:1px solid var(--artifact-border-light); border-radius:7px; padding:8px 12px; font-size:13px; }
+    .mode-nav button[aria-pressed="true"] { color:var(--artifact-button-text); background:var(--artifact-primary-brand); border-color:var(--artifact-primary-brand); }
+    .mode-nav button:hover, .mode-nav button:focus-visible { border-color:var(--artifact-primary-brand); outline:2px solid var(--artifact-primary-brand); outline-offset:2px; }
+    .tool-section[hidden] { display:none !important; }
+    .image-paste-target { display:grid; place-items:center; min-height:74px; padding:12px; border:1px dashed var(--artifact-border-dark); border-radius:7px; background:var(--artifact-background-light); color:var(--artifact-text-secondary); text-align:center; font-size:12px; cursor:pointer; }
+    .image-paste-target:focus-visible, .image-paste-target.dragover { outline:2px solid var(--artifact-primary-brand); outline-offset:2px; border-color:var(--artifact-primary-brand); }
+    .image-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:9px; margin-top:9px; }
+    .image-item { min-width:0; border:1px solid var(--artifact-border-light); border-radius:7px; overflow:hidden; background:var(--artifact-background); color:var(--artifact-text-primary); }
+    .image-item img { display:block; width:100%; height:104px; object-fit:contain; background:var(--artifact-background-light); }
+    .image-caption { display:flex; align-items:center; justify-content:space-between; gap:5px; padding:6px; color:var(--artifact-text-secondary); font-size:10px; }
+    .image-caption span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .image-remove { flex:0 0 auto; border:1px solid var(--artifact-border-light); border-radius:5px; background:var(--artifact-background); color:var(--artifact-text-primary); font-size:10px; padding:3px 5px; }
+    .offline-note { display:flex; gap:10px; align-items:flex-start; margin:4px 0 31px; padding:12px 14px; border-radius:8px; background:var(--artifact-background-light); color:var(--artifact-text-secondary); font-size:12px; }
+    .offline-note strong { color:var(--artifact-text-primary); }
+    .offline-note .dot { flex:0 0 7px; margin-top:6px; }
+    .tools { display:grid; gap:30px; }
+    .tool-section { scroll-margin-top:20px; border-top:1px solid var(--artifact-border-light); padding-top:23px; }
+    .tool-heading-row { display:flex; align-items:flex-start; justify-content:space-between; gap:15px; margin-bottom:17px; }
+    .tool-title-wrap { display:flex; gap:12px; align-items:flex-start; }
+    .tool-number { color:var(--artifact-primary-brand); font-family:monospace; font-size:12px; padding-top:4px; }
+    h2 { margin:0; font-size:21px; font-weight:620; letter-spacing:-.03em; line-height:1.2; }
+    .tool-description { margin:5px 0 0; color:var(--artifact-text-secondary); font-size:13px; }
+    .offline-badge { flex:0 0 auto; color:var(--artifact-text-secondary); border:1px solid var(--artifact-border-light); border-radius:999px; padding:4px 8px; font-size:11px; }
+    .tool-grid { display:grid; grid-template-columns:minmax(0,1.03fr) minmax(280px,.97fr); gap:24px; align-items:start; }
+    .input-stack { display:grid; gap:14px; min-width:0; }
+    .field label { display:block; margin-bottom:6px; }
+    textarea, input[type="text"], select { width:100%; border:1px solid var(--artifact-border-dark); border-radius:7px; background:var(--artifact-background); color:var(--artifact-text-primary); padding:10px 11px; outline:none; }
+    textarea { min-height:102px; resize:vertical; line-height:1.5; }
+    textarea::placeholder, input::placeholder { color:var(--artifact-text-secondary); opacity:.8; }
+    textarea:focus, input:focus, select:focus, button:focus-visible { outline:2px solid var(--artifact-primary-brand); outline-offset:2px; }
+    .hint { display:block; margin-top:5px; color:var(--artifact-text-secondary); font-size:11px; }
+    .button-row { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+    .primary-button { border:1px solid var(--artifact-primary-brand); border-radius:7px; background:var(--artifact-primary-brand); color:var(--artifact-button-text); padding:9px 13px; font-weight:650; font-size:13px; }
+    .primary-button:hover { background:var(--artifact-primary-hover); border-color:var(--artifact-primary-hover); }
+    .quiet-button { border:1px solid var(--artifact-border-dark); border-radius:7px; background:var(--artifact-background); color:var(--artifact-text-primary); padding:8px 11px; font-size:12px; }
+    .quiet-button:hover { background:var(--artifact-background-light); }
+    .result-panel { min-height:178px; border:1px solid var(--artifact-border-light); border-radius:8px; padding:15px; background:var(--artifact-background); }
+    .result-empty { min-height:145px; display:grid; align-content:center; justify-items:center; gap:7px; color:var(--artifact-text-secondary); text-align:center; font-size:12px; }
+    .result-empty strong { color:var(--artifact-text-primary); font-size:14px; }
+    .result-content h3 { margin:0 0 6px; font-size:15px; letter-spacing:-.01em; }
+    .result-content p { margin:6px 0 10px; color:var(--artifact-text-secondary); font-size:13px; }
+    .result-content .result-label { margin:14px 0 4px; color:var(--artifact-text-primary); font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+    .result-content ul, .result-content ol { margin:5px 0 12px; padding-left:19px; color:var(--artifact-text-secondary); font-size:13px; }
+    .result-content li { margin:5px 0; }
+    .rule-note { display:inline-block; margin-bottom:8px; color:var(--artifact-primary-brand); font-size:11px; font-weight:650; }
+    .caution { margin-top:12px !important; padding:10px 11px; border-radius:7px; background:var(--artifact-warning-tint); color:var(--artifact-text-primary) !important; font-size:12px !important; }
+    .steps { display:grid; gap:10px; margin-top:12px; }
+    .step { padding-bottom:10px; border-bottom:1px solid var(--artifact-border-light); }
+    .step:last-child { padding-bottom:0; border-bottom:0; }
+    .step-head { display:flex; gap:8px; align-items:baseline; }
+    .step-index { color:var(--artifact-primary-brand); font-family:monospace; font-size:11px; }
+    .step-title { color:var(--artifact-text-primary); font-size:13px; font-weight:650; }
+    .node-chip { display:inline-block; margin:7px 4px 2px 0; padding:3px 7px; border-radius:5px; background:var(--artifact-background-light); color:var(--artifact-text-primary); font-family:monospace; font-size:11px; }
+    .step-meta { margin:4px 0 0 21px !important; font-size:12px !important; }
+    .file-row { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+    input[type="file"] { max-width:100%; color:var(--artifact-text-secondary); font-size:12px; }
+    .graph-summary { margin:0; padding:10px 11px; border-radius:7px; background:var(--artifact-background-light); color:var(--artifact-text-secondary); font-size:12px; overflow-wrap:anywhere; }
+    .graph-summary strong { color:var(--artifact-text-primary); }
+    .graph-visualizer { grid-column:1 / -1; min-width:0; padding-top:4px; }
+    .graph-visualizer-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+    .graph-visualizer-head strong { color:var(--artifact-text-primary); font-size:13px; }
+    .graph-visualizer-head > span, .graph-map-note { color:var(--artifact-text-secondary); font-size:11px; }
+    .graph-zoom-controls { display:inline-flex; align-items:center; gap:4px; margin-left:auto; }
+    .graph-zoom-controls button { min-width:30px; height:28px; padding:3px 8px; border:1px solid var(--artifact-border-light); border-radius:5px; background:var(--artifact-background); color:var(--artifact-text-primary); font:inherit; font-size:12px; cursor:pointer; }
+    .graph-zoom-controls button:hover { border-color:var(--artifact-primary-brand); }
+    .graph-zoom-controls button:focus-visible { outline:2px solid var(--artifact-primary-brand); outline-offset:2px; }
+    .graph-zoom-level { min-width:42px; text-align:center; color:var(--artifact-text-secondary); font-size:11px; font-variant-numeric:tabular-nums; }
+    .graph-canvas-viewport { max-width:100%; max-height:520px; overflow:auto; overscroll-behavior:contain; border:1px solid var(--artifact-border-light); border-radius:8px; background:var(--artifact-background-light); color:var(--artifact-text-primary); }
+    .graph-canvas-stage { position:relative; min-width:100%; min-height:280px; }
+    .graph-canvas { position:relative; min-width:0; min-height:280px; isolation:isolate; transform-origin:top left; }
+    .graph-wire-layer { position:absolute; inset:0; z-index:0; pointer-events:none; overflow:visible; }
+    .graph-wire { fill:none; stroke:var(--artifact-border-dark); stroke-width:2.2; }
+    .graph-wire-selected { stroke:var(--artifact-primary-brand); stroke-width:3; }
+    .graph-node-card { position:absolute; z-index:1; width:212px; min-height:88px; padding:0; overflow:hidden; border:1px solid var(--artifact-border-dark); border-radius:7px; background:var(--artifact-background); color:var(--artifact-text-primary); text-align:left; cursor:pointer; }
+    .graph-node-card:hover, .graph-node-card:focus-visible, .graph-node-card[aria-pressed="true"] { border:2px solid var(--artifact-primary-brand); outline:2px solid var(--artifact-primary-brand); outline-offset:1px; }
+    .graph-node-head { display:block; padding:6px 8px; background:var(--artifact-selected); color:var(--artifact-text-primary); font-size:12px; font-weight:700; line-height:1.25; overflow-wrap:anywhere; }
+    .graph-node-meta { display:block; padding:5px 8px 1px; color:var(--artifact-text-secondary); font-size:10px; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .graph-node-io { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:4px; padding:4px 6px; }
+    .graph-node-port-column { display:grid; align-content:start; gap:3px; min-width:0; }
+    .graph-node-port { display:flex; align-items:center; gap:4px; min-width:0; min-height:13px; color:var(--artifact-text-secondary); font-size:9px; line-height:1.1; }
+    .graph-node-port span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .graph-node-outputs .graph-node-port { justify-content:flex-end; text-align:right; }
+    .graph-port-dot { flex:0 0 6px; width:6px; height:6px; border:1px solid var(--artifact-border-dark); border-radius:50%; background:var(--artifact-background); }
+    .graph-map-note[data-wire-warning="true"] { color:var(--artifact-negative); }
+    .graph-node-value { display:block; margin:4px 7px 7px; padding:4px 5px; border-radius:4px; background:var(--artifact-background-light); color:var(--artifact-text-primary); font-family:monospace; font-size:10px; line-height:1.25; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .graph-node-value:empty { display:none; }
+    .graph-map-empty { display:grid; min-height:260px; place-content:center; padding:20px; color:var(--artifact-text-secondary); text-align:center; font-size:12px; }
+    .topology { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; }
+    .topology-block { min-width:0; padding-top:9px; border-top:1px solid var(--artifact-border-light); }
+    .topology-block h4 { margin:0 0 5px; color:var(--artifact-text-secondary); font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+    .topology-block p { margin:0; color:var(--artifact-text-primary); font-family:monospace; font-size:11px; overflow-wrap:anywhere; }
+    .graph-file-note { min-height:18px; color:var(--artifact-text-secondary); font-size:11px; }
+    .footer { margin-top:36px; padding-top:14px; border-top:1px solid var(--artifact-border-light); display:flex; justify-content:space-between; gap:14px; color:var(--artifact-text-secondary); font-size:11px; }
+    [hidden] { display:none !important; }
+    @media(max-width:800px) { .tool-grid { grid-template-columns:1fr; } .result-panel { min-height:130px; } .result-empty { min-height:96px; } }
+    @media(max-width:560px) { .shell { padding:17px 17px 38px; } .topbar { align-items:flex-start; } .offline-tag { max-width:180px; text-align:left; } .hero { padding-top:29px; } .hero-copy { font-size:14px; } .tool-heading-row { display:block; } .offline-badge { display:inline-block; margin:10px 0 0 24px; } .topology { grid-template-columns:1fr; } .footer { flex-direction:column; } }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition-duration:.01ms !important; scroll-behavior:auto !important; } }
+    @media print {
+      @page { size:auto !important; }
+      body { margin:0; padding:.4in .6in; background:var(--artifact-background); color:var(--artifact-text-primary); print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+      .shell, main { max-width:100% !important; width:100% !important; }
+      .mode-nav, .offline-tag, .button-row, input[type="file"] { display:none !important; }
+      .tool-section { break-inside:avoid; }
+      .tool-grid { grid-template-columns:1fr 1fr; gap:12px; }
+    }
+  </style>
+<meta name="glean-provenance" content="{&quot;generation_id&quot;:&quot;da7ed6e603184c2e9fd728bf5f056e6a.10&quot;,&quot;generated_at&quot;:&quot;2026-12-28T07:56:11Z&quot;,&quot;model&quot;:&quot;Glean Assistant 571.181&quot;}"></head>
+<body>
+  <div class="shell" data-glean-id="app-shell">
+    <header class="topbar" data-glean-id="app-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">DS</span><span>Dynamo Sidekick</span></div>
+      <div class="offline-tag"><span class="dot" aria-hidden="true"></span>Offline guide · AI not connected</div>
+    </header>
+
+    <section class="hero" data-glean-id="hero">
+      <div class="eyebrow">Dynamo for Revit · Student companion</div>
+      <h1>Build confidence,<br>one graph at a time.</h1>
+      <p class="hero-copy">Get help with a Dynamo warning, find a sensible node workflow for a Revit task, or inspect how a saved graph connects. The current prototype uses a small local reference set—no AI answers are being simulated.</p>
+      <div class="mode-nav" role="group" aria-label="Choose one Dynamo tool" data-glean-id="tool-navigation">
+        <button type="button" data-tool-target="error-reviewer" aria-pressed="true">Error reviewer</button>
+        <button type="button" data-tool-target="node-suggester" aria-pressed="false">Node suggestions</button>
+        <button type="button" data-tool-target="graph-explainer" aria-pressed="false">Graph explainer</button>
+      </div>
+    </section>
+
+    <div class="offline-note" data-glean-id="offline-status"><span class="dot" aria-hidden="true"></span><div><strong>Local prototype mode.</strong> These three tools use built-in examples and graph metadata only. Unknown errors or tasks are clearly marked as not covered; connect an approved AI backend later for open-ended answers. A selected .dyn file is read in this browser and is never uploaded.</div></div>
+
+    <main class="tools" data-glean-id="three-student-tools">
+      <section class="tool-section" id="error-reviewer" aria-labelledby="error-title" data-glean-id="error-reviewer-section">
+        <div class="tool-heading-row">
+          <div class="tool-title-wrap"><span class="tool-number">01</span><div><h2 id="error-title">Error reviewer</h2><p class="tool-description">Translate a warning into likely causes, a next check, and a safe verification step.</p></div></div>
+          <span class="offline-badge">Local pattern matching</span>
+        </div>
+        <div class="tool-grid">
+          <div class="input-stack">
+            <div class="field"><label class="field-label" for="error-text">Paste the Dynamo warning</label><textarea id="error-text" data-skip-annotation="" placeholder="Example: Warning: Dereferencing a non-pointer."></textarea><span class="hint">Paste the exact message when possible. A warning alone may not identify the root cause.</span></div>
+            <div class="field"><label class="field-label" for="error-images">Add a screenshot or snip</label><input id="error-images" type="file" accept="image/*" multiple="" aria-label="Add warning screenshot images"><span class="hint">Choose image files, drag them here, or copy a Snipping Tool capture and press Ctrl+V in the box. This offline prototype previews images but does not read their text—paste the warning too.</span><div class="image-paste-target" id="error-image-paste" tabindex="0" role="button" aria-label="Paste or drop a warning screenshot here">Click here, then paste a screenshot · or drag image files here</div><div class="image-list" id="error-image-list" data-glean-id="error-image-attachments" aria-live="polite"></div></div>
+            <div class="field"><label class="field-label" for="error-node">Node showing the warning <span style="text-transform:none;letter-spacing:0">(optional)</span></label><select id="error-node" data-skip-annotation=""><option value="">Select after loading a .dyn file, or leave blank</option></select></div>
+            <div class="button-row"><button class="primary-button" type="button" id="review-error">Review warning</button><button class="primary-button" type="button" id="ai-error">Ask AI</button><button class="quiet-button" type="button" id="example-error">Try example</button></div>
+          </div>
+          <div class="result-panel" id="error-result" aria-live="polite" data-glean-id="error-review-output"><div class="result-empty" data-skip-annotation=""><strong>Review will appear here</strong><span>Try the example warning to see the local troubleshooting flow.</span></div></div>
+        </div>
+      </section>
+
+      <section class="tool-section" id="node-suggester" hidden="" aria-labelledby="node-title" data-glean-id="node-suggester-section">
+        <div class="tool-heading-row">
+          <div class="tool-title-wrap"><span class="tool-number">02</span><div><h2 id="node-title">Node &amp; workflow suggestions</h2><p class="tool-description">Turn a Revit outcome into a small, explainable sequence of operations and nodes.</p></div></div>
+          <span class="offline-badge">Curated starter workflows</span>
+        </div>
+        <div class="tool-grid">
+          <div class="input-stack">
+            <div class="field"><label class="field-label" for="task-text">What are you trying to do in Revit?</label><textarea id="task-text" data-skip-annotation="" placeholder="Example: Find all doors on Level 1 and update their Mark parameter."></textarea><span class="hint">Include the element type, what you want to change, and any filter such as level or parameter.</span></div>
+            <div class="button-row"><button class="primary-button" type="button" id="suggest-workflow">Suggest a workflow</button><button class="primary-button" type="button" id="ai-workflow">Ask AI</button><button class="quiet-button" type="button" id="example-task">Try example</button></div>
+          </div>
+          <div class="result-panel" id="workflow-result" aria-live="polite" data-glean-id="workflow-suggestion-output"><div class="result-empty" data-skip-annotation=""><strong>Your workflow will appear here</strong><span>Suggestions explain each node’s role and what to inspect before moving on.</span></div></div>
+        </div>
+      </section>
+
+      <section class="tool-section" id="graph-explainer" hidden="" aria-labelledby="graph-title" data-glean-id="graph-explainer-section">
+        <div class="tool-heading-row">
+          <div class="tool-title-wrap"><span class="tool-number">03</span><div><h2 id="graph-title">Graph explainer</h2><p class="tool-description">Select a node on the graph map for a focused explanation, or explain the full saved graph from its connections.</p></div></div>
+          <span class="offline-badge">Read-only · local file</span>
+        </div>
+        <div class="tool-grid">
+          <div class="input-stack">
+            <div class="field"><label class="field-label" for="dyn-file">Choose a Dynamo .dyn file</label><input id="dyn-file" type="file" accept=".dyn,application/json" aria-label="Choose Dynamo graph file"><div class="graph-file-note" id="graph-file-note" data-skip-annotation="">No file loaded. The graph is read locally; this page does not modify or upload it.</div></div>
+            <div class="graph-summary" id="graph-summary" data-skip-annotation="" hidden=""></div>
+            <div class="field"><label class="field-label" for="graph-node-search">Find a node</label><input id="graph-node-search" type="text" data-skip-annotation="" placeholder="Filter by node name, category, description, or port" disabled=""><span class="hint">Generic Dynamo node types are expanded with saved graph metadata where available.</span></div>
+            <div class="field"><label class="field-label" for="selected-graph-node">Select a node from the graph</label><select id="selected-graph-node" data-skip-annotation="" disabled=""><option value="">Load a .dyn file first</option></select></div>
+            <div class="field"><label class="field-label" for="manual-node">Or enter a node/group name</label><input id="manual-node" type="text" data-skip-annotation="" placeholder="e.g. List.FilterByBoolMask"></div>
+            <div class="field"><label class="field-label" for="graph-question">What do you want to understand? <span style="text-transform:none;letter-spacing:0">(optional)</span></label><input id="graph-question" type="text" data-skip-annotation="" placeholder="e.g. Why does this output contain nested lists?"></div>
+            <div class="button-row"><button class="primary-button" type="button" id="explain-graph" data-skip-annotation="">Explain selected node</button><button class="quiet-button" type="button" id="explain-whole-graph" data-skip-annotation="">Explain whole graph</button><button class="primary-button" type="button" id="ai-graph" data-skip-annotation="">Ask AI about graph</button><button class="quiet-button" type="button" id="clear-graph">Clear graph</button></div>
+            <span class="hint" data-skip-annotation="">Click a node in the graph map to select it, then explain it—or choose the whole-graph explanation.</span>
+          </div>
+          <div class="result-panel" id="graph-result" aria-live="polite" data-glean-id="graph-explanation-output"><div class="result-empty" data-skip-annotation=""><strong>Graph explanation will appear here</strong><span>Load a .dyn file, select a node on the map for a focused explanation, or explain the whole graph by its saved connections.</span></div></div>
+          <div class="graph-visualizer" data-glean-id="graph-visual-map">
+            <div class="graph-visualizer-head"><strong>Dynamo graph map</strong><span>Click a node to select it · Ctrl+scroll or use controls to zoom.</span><div class="graph-zoom-controls" id="graph-zoom-controls" data-glean-id="graph-map-zoom"><button type="button" id="graph-zoom-out" aria-label="Zoom out" data-skip-annotation="">−</button><output class="graph-zoom-level" id="graph-zoom-level" aria-live="polite">100%</output><button type="button" id="graph-zoom-in" aria-label="Zoom in" data-skip-annotation="">+</button><button type="button" id="graph-zoom-reset" aria-label="Reset zoom to 100 percent" data-skip-annotation="">Reset</button></div></div>
+            <div class="graph-canvas-viewport" id="graph-canvas-viewport"><div class="graph-canvas-stage" id="graph-canvas-stage"><div class="graph-canvas" id="graph-canvas" role="group" aria-label="Visual map of Dynamo nodes and connectors"><div class="graph-map-empty" data-skip-annotation="">Load a .dyn file to view its nodes and wires here.</div></div></div></div>
+            <div class="graph-map-note" id="graph-map-note" data-skip-annotation="">Read-only view · saved graph structure only; no live Dynamo preview.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer" data-glean-id="app-footer"><span>Dynamo Sidekick · offline functional prototype</span><span>Guidance is advisory; test graphs on a copy before writing to Revit.</span></footer>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+    var graph = { fileName: "", nodes: [], connectors: [], portToNode: {}, viewPositions: {}, groups: [] };
+    var graphZoom = 1;
+    var currentGraphLayout = null;
+    var errorPatterns = [
+      { match: /dereferenc|non.pointer|null reference|object reference/i, title: "An input may be empty or unresolved", meaning: "This warning commonly appears when a node receives a null/empty value where it expects a Revit element or object. The warning location may be downstream from the node that produced the empty value.", first: "Preview the wire entering the warned node. Check whether the upstream node returned an empty item or whether a filter removed every element.", next: ["Trace one step upstream and inspect the output preview; identify the first node where the value becomes empty.", "Check the element collector and filter conditions against a known element in the model."], verify: "Run the same path with one known matching element, then confirm the preview is a valid element before continuing." },
+      { match: /empty list|no elements|zero elements|0 elements|nothing matched|empty collection/i, title: "A collection or filter may have returned no matches", meaning: "The graph may be valid but its input set is empty, or the filter conditions do not match this model’s data.", first: "Check the output count immediately before the filter. Confirm the category and the exact parameter/value used in the condition.", next: ["Use Watch on the collected elements and the parameter values before filtering.", "Check whether the parameter is on instances or types, and whether the comparison uses the right data type."], verify: "Test against one element you can identify in Revit and confirm it appears in the filtered output." },
+      { match: /parameter.{0,30}(not found|does not exist|missing|could not be found)|parameter not found/i, title: "The parameter name or parameter scope may not match", meaning: "The named parameter may be spelled differently, unavailable on that category, or stored on the type rather than the instance (or vice versa).", first: "Inspect one target element and confirm the exact parameter name and whether it is an instance or type parameter.", next: ["Check that the same parameter exists for every element in the list.", "Confirm the value type expected by the parameter—text, number, integer, or another supported type."], verify: "Read the parameter from one known element before trying a write; then test a write on a copied model and verify the value in Revit." },
+      { match: /type mismatch|cannot convert|expected.{0,35}(got|but)|wrong type|incompatible type/i, title: "Input and expected data types may differ", meaning: "A node is receiving a value with a different type or shape than it expects—for example, text instead of a number, an element instead of a string, or a list where a single value is expected.", first: "Preview the input wire and identify its actual type and whether it is a single item or a list.", next: ["Check that lists being paired have compatible lengths and matching levels.", "Convert or construct the required type explicitly; avoid relying on an implicit conversion."], verify: "Test with one known value and inspect the node output before reconnecting the full list." },
+      { match: /index.{0,25}(out of range|outside|invalid)|list index|index out of range/i, title: "A list index may not exist for every item", meaning: "The graph may be asking for an item at an index that is outside the bounds of one or more lists, or the lists may have different lengths.", first: "Preview the list lengths and the index value at the failing node. Check whether any list is empty or shorter than expected.", next: ["Use List.Count on the relevant list and compare counts before indexing.", "Check whether a list operation changed the nesting level or item order upstream."], verify: "Try the operation on a small list with a known item count, then confirm the chosen index is valid." }
+    ];
+
+    var workflowCatalog = [
+      { id: "filter-level", match: /door|room|window|element|level|floor|filter|category/i, title: "Collect elements, filter, inspect", summary: "A safe starting pattern for finding a subset such as doors on a level. Confirm the category and actual level parameter in your model.", steps: [
+        { nodes: ["Categories", "All Elements of Category"], expects: "A Revit category", produces: "A list of elements in that category", why: "Start by collecting a bounded element set—for example, Doors—before applying conditions.", check: "Use Watch or List.Count to confirm the collector found elements." },
+        { nodes: ["Element.GetParameterValueByName"], expects: "The elements and a parameter name such as Level", produces: "The corresponding value(s) for each element", why: "Inspect the level or other property used to identify the target subset. Parameter availability varies by category/model.", check: "Preview a few values and confirm they represent the intended level/property." },
+        { nodes: ["==", "List.FilterByBoolMask"], expects: "A condition and a Boolean mask aligned with the element list", produces: "Matching elements (in) and non-matching elements (out)", why: "Build a true/false condition, then use the mask to separate the original elements.", check: "Check the mask and filtered count before continuing." }
+      ], verify: "Verify one known target element appears in the ‘in’ output and one non-target does not. Do not write changes until this selection is correct." },
+      { id: "parameter-write", match: /parameter|mark|update|set value|write|change value/i, title: "Read, validate, then write a parameter", summary: "Use a small test set first. Confirm parameter scope, value type, and list alignment before any bulk update.", steps: [
+        { nodes: ["Categories", "All Elements of Category"], expects: "A category", produces: "The target element list", why: "Collect only the category that should be changed.", check: "Inspect the list and count the selected elements." },
+        { nodes: ["Element.GetParameterValueByName"], expects: "Elements and the exact parameter name", produces: "Current parameter values", why: "Read before writing so you can confirm that the parameter exists and see its type/value shape.", check: "Try one element and check instance-versus-type scope." },
+        { nodes: ["Element.SetParameterByName"], expects: "Elements, parameter name, and compatible value(s)", produces: "Updated element(s) or a warning", why: "This is a write operation; the value list must align with the element list or be intentionally shared.", check: "Run on one or two elements in a copied model, then read the value back." }
+      ], verify: "Confirm the intended element count, compare before/after values in Revit, and only then consider a broader run." },
+      { id: "count", match: /count|how many|number of|quantity/i, title: "Collect, count, inspect", summary: "A simple graph to count model elements in a category before expanding to more complex filters.", steps: [
+        { nodes: ["Categories"], expects: "A chosen Revit category", produces: "A category value", why: "The category tells Dynamo what kind of model elements to collect.", check: "Confirm you chose the intended Revit category." },
+        { nodes: ["All Elements of Category"], expects: "A category", produces: "A list of matching elements", why: "Collect the elements from the current model.", check: "Preview several items to check the collection." },
+        { nodes: ["List.Count", "Watch"], expects: "The collected list", produces: "A count and a visible preview", why: "Count provides the total; Watch helps confirm what is being counted.", check: "Compare the count with a small manual check in Revit." }
+      ], verify: "Check that the graph is counting the intended category, not types, linked elements, or a filtered subset unintentionally." },
+      { id: "rename-views", match: /view|rename|naming|sheet name/i, title: "Build a view name, inspect, then set", summary: "View naming needs a unique, writable result. Validate naming rules and test before changing a project view set.", steps: [
+        { nodes: ["Categories", "All Elements of Category"], expects: "Views category", produces: "A list of views", why: "Collect only the views that should be renamed.", check: "Filter out templates or other views that should not be changed." },
+        { nodes: ["Element.GetParameterValueByName", "String.Concat"], expects: "View properties and text components", produces: "A proposed name string per view", why: "Read the naming parts and combine them into a candidate name.", check: "Preview names and check uniqueness before writing." },
+        { nodes: ["Element.SetParameterByName"], expects: "Views, a writable name property, and candidate strings", produces: "Renamed views or a warning", why: "Only use a supported writable parameter/property for the target version and model.", check: "Test on one copied/test view and verify the result in Revit." }
+      ], verify: "Check for duplicate names, view templates, and project naming standards before applying to all views." }
+    ];
+
+    var nodeGlossary = [
+      { match: /all elements of category/i, name: "All Elements of Category", what: "Collects model elements for the supplied Revit category.", inputs: "Category", outputs: "A list of elements (possibly empty).", inspect: "Confirm the category and preview the count before downstream filtering." },
+      { match: /element\.getparametervaluebyname|element\.getparametervaluebyname/i, name: "Element.GetParameterValueByName", what: "Reads a named parameter value from one or more elements.", inputs: "Element(s) and parameter name", outputs: "Parameter value(s); the data shape follows the input elements.", inspect: "Verify exact parameter name, instance/type scope, and returned type in this model." },
+      { match: /element\.setparameterbyname/i, name: "Element.SetParameterByName", what: "Writes a value into a named parameter on element(s). This is a model-changing operation.", inputs: "Element(s), parameter name, and compatible value(s)", outputs: "Updated element(s) or warning/error state.", inspect: "Check parameter writability, value type, list alignment, selection count, and test on a copy." },
+      { match: /list\.filterbyboolmask/i, name: "List.FilterByBoolMask", what: "Separates a list according to a Boolean mask.", inputs: "List and a true/false mask", outputs: "‘in’ items for true and ‘out’ items for false.", inspect: "Mask length and item order should correspond to the input list; inspect list levels." },
+      { match: /list\.count/i, name: "List.Count", what: "Counts items at the selected list level.", inputs: "List (and, in some versions, level options)", outputs: "An integer count or nested counts.", inspect: "Confirm whether you are counting the outer list or items inside nested lists." },
+      { match: /string\.concat/i, name: "String.Concat", what: "Combines text inputs into a string.", inputs: "Strings or string lists", outputs: "Combined string value(s).", inspect: "Check separators, null/empty text, and whether list mapping produces one name per element." },
+      { match: /^watch$|\.watch$/i, name: "Watch", what: "Displays the data arriving at a wire so you can inspect values and structure.", inputs: "Any output you connect", outputs: "A preview of values and list nesting", inspect: "Use it at intermediate points to find where data first becomes unexpected." },
+      { match: /^categories$|\.categories$/i, name: "Categories", what: "Provides a Revit category value for downstream element collection.", inputs: "A category selection", outputs: "A category object", inspect: "Check that the selected category matches the elements you need." },
+      { match: /^==$|equality|equal$/i, name: "== (equality)", what: "Compares values and returns a Boolean result.", inputs: "Two values", outputs: "True/false result(s)", inspect: "Compare compatible types and inspect the Boolean mask before filtering." }
+    ];
+
+    function el(tag, className, text) {
+      var item = document.createElement(tag);
+      if (className) item.className = className;
+      if (text !== undefined && text !== null) item.textContent = text;
+      item.setAttribute("data-skip-annotation", "");
+      return item;
+    }
+    function clearPanel(panel) { panel.replaceChildren(); var wrapper = el("div", "result-content"); panel.appendChild(wrapper); return wrapper; }
+    function addLabel(parent, text) { parent.appendChild(el("div", "result-label", text)); }
+    function addPara(parent, text, className) { parent.appendChild(el("p", className || "", text)); }
+    function addList(parent, values, ordered) {
+      var list = document.createElement(ordered ? "ol" : "ul");
+      values.forEach(function (value) { list.appendChild(el("li", "", value)); });
+      list.setAttribute("data-skip-annotation", ""); parent.appendChild(list); return list;
+    }
+    function addTitle(parent, title, note) { parent.appendChild(el("span", "rule-note", note)); parent.appendChild(el("h3", "", title)); }
+    function normalize(s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+
+    var errorImages = [];
+    function addErrorImage(file) {
+      if (!file || !file.type || file.type.indexOf("image/") !== 0) return;
+      errorImages.push({ file: file, url: URL.createObjectURL(file) });
+      renderErrorImages();
+    }
+    function renderErrorImages() {
+      var list = document.getElementById("error-image-list"); list.replaceChildren();
+      errorImages.forEach(function (entry, index) {
+        var card = el("div", "image-item"); var img = document.createElement("img"); img.src = entry.url; img.alt = "Attached warning screenshot " + (index + 1); img.setAttribute("data-skip-annotation", ""); card.appendChild(img);
+        var caption = el("div", "image-caption"); caption.appendChild(el("span", "", entry.file.name || "Pasted screenshot"));
+        var remove = document.createElement("button"); remove.type = "button"; remove.className = "image-remove"; remove.textContent = "Remove"; remove.setAttribute("aria-label", "Remove screenshot " + (index + 1)); remove.addEventListener("click", function () { URL.revokeObjectURL(entry.url); errorImages.splice(index, 1); renderErrorImages(); }); caption.appendChild(remove); card.appendChild(caption); list.appendChild(card);
+      });
+    }
+    function addImageFiles(files) { Array.prototype.forEach.call(files || [], addErrorImage); }
+
+    function reviewError(text) {
+      var raw = text.trim();
+      var panel = document.getElementById("error-result");
+      if (!raw) { renderEmpty(panel, errorImages.length ? "Screenshot attached—paste the warning text too" : "Paste a warning first", errorImages.length ? "The image is attached for reference, but this offline prototype cannot read screenshot text yet." : "Use the exact Dynamo message for the best local match."); return; }
+      var match = errorPatterns.find(function (item) { return item.match.test(raw); });
+      var out = clearPanel(panel);
+      if (match) {
+        addTitle(out, match.title, "Local rule match · not an AI diagnosis");
+        addPara(out, match.meaning);
+        addLabel(out, "Start here"); addPara(out, match.first);
+        addLabel(out, "Then check"); addList(out, match.next, true);
+        addLabel(out, "Verify safely"); addPara(out, match.verify);
+      } else {
+        addTitle(out, "No local rule matches this message", "Needs broader error knowledge");
+        addPara(out, "The prototype cannot reliably interpret this warning yet. It will not guess a specific cause.");
+        addLabel(out, "General triage");
+        addList(out, ["Inspect the warned node and the outputs connected to its inputs.", "Add Watch nodes upstream and find the first unexpected, empty, or wrong-type value.", "Check element selection, parameter name/scope, list shape, units, and package/version dependencies."], true);
+        addLabel(out, "Safe next step"); addPara(out, "Reproduce the issue with a small known sample in a copied model. Keep the exact warning for trainer/AI review.");
+      }
+      var nodeId = document.getElementById("error-node").value;
+      if (nodeId) {
+        var node = graph.nodes.find(function (n) { return n.id === nodeId; });
+        if (node) addPara(out, "Selected node: " + node.name + ". This prototype does not read live runtime values or prove that this node caused the warning.", "caution");
+      }
+      if (errorImages.length) addPara(out, "" + errorImages.length + " screenshot(s) attached for visual reference. Local matching used only the warning text; image text is not analyzed.", "caution");
+    }
+    function renderEmpty(panel, title, description) {
+      panel.replaceChildren(); var empty = el("div", "result-empty");
+      empty.appendChild(el("strong", "", title)); empty.appendChild(el("span", "", description)); panel.appendChild(empty);
+    }
+    function renderWorkflow(task) {
+      var panel = document.getElementById("workflow-result");
+      var raw = task.trim();
+      if (!raw) { renderEmpty(panel, "Describe the Revit task first", "Include the element type and desired outcome."); return; }
+      var item = workflowCatalog.find(function (entry) { return entry.match.test(raw); });
+      var out = clearPanel(panel);
+      if (!item) {
+        addTitle(out, "No matching starter workflow yet", "Curated local catalog · limited coverage");
+        addPara(out, "This task is outside the prototype’s built-in examples. It will not invent a node sequence.");
+        addLabel(out, "Start by decomposing the task");
+        addList(out, ["Identify which Revit elements are inputs and how to select a small test set.", "Decide what data you need to read, transform, compare, or write.", "Place Watch nodes after each major step and verify the data shape before adding the next operation."], true);
+        addPara(out, "Supported starter patterns: element filtering, parameter reading/writing, counting, and view naming.", "caution");
+        return;
+      }
+      addTitle(out, item.title, "Starter workflow · version/model details may differ");
+      addPara(out, item.summary);
+      addLabel(out, "Suggested sequence");
+      var steps = el("div", "steps");
+      item.steps.forEach(function (step, index) {
+        var block = el("div", "step");
+        var head = el("div", "step-head"); head.appendChild(el("span", "step-index", String(index + 1).padStart(2, "0"))); head.appendChild(el("span", "step-title", step.why)); block.appendChild(head);
+        var chips = el("div", ""); step.nodes.forEach(function (name) { chips.appendChild(el("span", "node-chip", name)); }); block.appendChild(chips);
+        addPara(block, "Input: " + step.expects + " → Output: " + step.produces, "step-meta");
+        addPara(block, "Check: " + step.check, "step-meta");
+        steps.appendChild(block);
+      });
+      out.appendChild(steps);
+      addLabel(out, "Before a full run"); addPara(out, item.verify, "caution");
+    }
+
+    function graphText(value) {
+      if (typeof value !== "string") return "";
+      return value.replace(/\s+/g, " ").trim();
+    }
+    function graphLeaf(value) {
+      var clean = graphText(value).split(",")[0].split("@")[0].trim();
+      clean = clean.replace(/^Dynamo\.(Graph\.Nodes|Nodes)\.?/i, "").replace(/^DSCore\./i, "");
+      return clean;
+    }
+    function isGenericNodeName(value) {
+      return /^(extension\s*node|node|node model|function node|custom node|builtin node|built-in node|zero touch node)$/i.test(graphText(value)) || /(^|\.)ExtensionNode$/i.test(graphText(value));
+    }
+    function graphPortLabel(port) {
+      if (typeof port === "string") return graphText(port);
+      return graphText(port && (port.Name || port.name || port.Description || port.description || port.ToolTip || port.tooltip)) || "port";
+    }
+    function graphPortNames(ports) {
+      if (!Array.isArray(ports)) return [];
+      return ports.map(graphPortLabel).filter(Boolean);
+    }
+    function graphCategory(node) { return graphText(node && (node.Category || node.category || node.NodeCategory || node.nodeCategory)); }
+    function graphDescription(node) { return graphText(node && (node.UserDescription || node.userDescription || node.Description || node.description || node.ToolTip || node.tooltip)); }
+    function graphNodeName(node) {
+      var candidates = node ? [node.Name, node.name, node.FunctionSignature, node.functionSignature, node.FunctionName, node.functionName, node.NodeName, node.nodeName, node.OriginalName, node.originalName, node.UserDescription, node.userDescription, node.Description, node.description] : [];
+      for (var i = 0; i < candidates.length; i++) {
+        var label = graphLeaf(candidates[i]);
+        if (label && !isGenericNodeName(label)) return label.length > 100 ? label.slice(0, 97) + "…" : label;
+      }
+      var category = graphCategory(node);
+      if (category) return "Extension node · " + category;
+      var description = graphDescription(node);
+      if (description) return "Extension node · " + (description.length > 72 ? description.slice(0, 69) + "…" : description);
+      var inputs = graphPortNames(node && (node.Inputs || node.inputs));
+      var outputs = graphPortNames(node && (node.Outputs || node.outputs));
+      if (inputs.length || outputs.length) return "Extension node · " + (inputs.length ? "in: " + inputs.slice(0, 2).join(", ") : "") + (outputs.length ? " → out: " + outputs.slice(0, 2).join(", ") : "");
+      var concrete = graphLeaf(node && (node.ConcreteType || node.concreteType));
+      if (concrete && !isGenericNodeName(concrete)) return "Node · " + concrete;
+      return "Extension node";
+    }
+    function graphNodeDisambiguator(node) {
+      var category = graphCategory(node);
+      if (category) return category;
+      var description = graphDescription(node);
+      if (description) return description.length > 64 ? description.slice(0, 61) + "…" : description;
+      var inputs = graphPortNames(node && (node.Inputs || node.inputs));
+      var outputs = graphPortNames(node && (node.Outputs || node.outputs));
+      var ports = [];
+      if (inputs.length) ports.push("in: " + inputs.slice(0, 2).join(", "));
+      if (outputs.length) ports.push("out: " + outputs.slice(0, 2).join(", "));
+      if (ports.length) return ports.join(" · ");
+      var x = node && (node.X || node.x || (node.Position && node.Position.X));
+      var y = node && (node.Y || node.y || (node.Position && node.Position.Y));
+      if (x !== undefined || y !== undefined) return "at " + (x === undefined ? "?" : x) + ", " + (y === undefined ? "?" : y);
+      return "ID …" + String(node && (node.Id || node.id || "")).slice(-6);
+    }
+    function graphNodeOptionLabel(node, counts) {
+      var label = node.name;
+      if ((counts[label] || 0) > 1 || /^Extension node$/i.test(label)) label += " — " + graphNodeDisambiguator(node.raw);
+      if ((counts[node.name] || 0) > 1) label += " [" + node.id.slice(-5) + "]";
+      return label;
+    }
+    function graphNodeSearchText(node) {
+      return [node.name, graphCategory(node.raw), graphDescription(node.raw), graphPortNames(node.raw.Inputs || node.raw.inputs).join(" "), graphPortNames(node.raw.Outputs || node.raw.outputs).join(" "), node.id].join(" ").toLowerCase();
+    }
+    function graphLiteralText(node) {
+      var raw = node || {};
+      var candidates = [raw.InputValue, raw.inputValue, raw.SelectedString, raw.selectedString, raw.Value, raw.value, raw.Code, raw.code, raw.StringValue, raw.stringValue, raw.Text, raw.text];
+      for (var i = 0; i < candidates.length; i++) {
+        var value = candidates[i];
+        if (typeof value === "string" && value.trim()) return value.trim();
+        if (typeof value === "number" || typeof value === "boolean") return String(value);
+        if (value && typeof value === "object") { try { return JSON.stringify(value); } catch (_) {} }
+      }
+      var inputs = raw.Inputs || raw.inputs;
+      if (Array.isArray(inputs)) {
+        var defaults = inputs.map(function (input) { return input && (input.DefaultValue !== undefined ? input.DefaultValue : input.defaultValue); }).filter(function (value) { return value !== undefined && value !== null && String(value).trim() !== ""; });
+        if (defaults.length) return defaults.map(String).join(" · ");
+      }
+      return "";
+    }
+    function graphNodeVisualMeta(node) {
+      var category = graphCategory(node);
+      if (category) return category;
+      var type = graphLeaf(node && (node.ConcreteType || node.concreteType || node.NodeType || node.nodeType));
+      return type && !isGenericNodeName(type) ? type : "ID …" + String(node && (node.Id || node.id || "")).slice(-6);
+    }
+    function graphSavedPosition(node) {
+      var saved = graph.viewPositions && graph.viewPositions[graphNodeId(node, 0)];
+      if (saved) return saved;
+      var position = node && (node.Position || node.position) || {};
+      var x = node && (node.X !== undefined ? node.X : (node.x !== undefined ? node.x : (position.X !== undefined ? position.X : position.x)));
+      var y = node && (node.Y !== undefined ? node.Y : (node.y !== undefined ? node.y : (position.Y !== undefined ? position.Y : position.y)));
+      x = Number(x); y = Number(y);
+      return isFinite(x) && isFinite(y) ? { x:x, y:y } : null;
+    }
+    function graphCanvasLayout() {
+      var nodeWidth = 212, colGap = 270, rowGap = 178, margin = 44;
+      var saved = graph.nodes.map(function (n) { return graphSavedPosition(n.raw); });
+      var positions = {}, width = 0, height = 0;
+      if (graph.nodes.length && saved.every(Boolean)) {
+        var minX = Math.min.apply(null, saved.map(function (p) { return p.x; }));
+        var minY = Math.min.apply(null, saved.map(function (p) { return p.y; }));
+        var scale = 0.72;
+        graph.nodes.forEach(function (node, i) { positions[node.id] = { x:margin + (saved[i].x - minX) * scale, y:margin + (saved[i].y - minY) * scale }; });
+        width = Math.max(940, margin * 2 + nodeWidth + (Math.max.apply(null, saved.map(function (p) { return p.x; })) - minX) * scale);
+        var maxSavedNodeHeight = Math.max.apply(null, graph.nodes.map(function (node) { return graphNodeHeight(node.raw); }));
+        height = Math.max(300, margin * 2 + maxSavedNodeHeight + (Math.max.apply(null, saved.map(function (p) { return p.y; })) - minY) * scale);
+        return { positions:positions, width:width, height:height, source:"saved positions" };
+      }
+      var indegree = {}, outgoing = {}, depth = {}, nodeById = {};
+      graph.nodes.forEach(function (node) { indegree[node.id] = 0; outgoing[node.id] = []; nodeById[node.id] = node; });
+      graph.connectors.forEach(function (connector) {
+        var start = graphConnectionNodeId(connector, "start");
+        var end = graphConnectionNodeId(connector, "end");
+        if (nodeById[start] && nodeById[end]) { outgoing[start].push(end); indegree[end]++; }
+      });
+      var queue = graph.nodes.filter(function (n) { return indegree[n.id] === 0; }).map(function (n) { depth[n.id] = 0; return n.id; });
+      var visited = {};
+      while (queue.length) {
+        var current = queue.shift(); visited[current] = true;
+        outgoing[current].forEach(function (target) { depth[target] = Math.max(depth[target] || 0, (depth[current] || 0) + 1); indegree[target]--; if (indegree[target] === 0) queue.push(target); });
+      }
+      graph.nodes.forEach(function (node) { if (depth[node.id] === undefined) depth[node.id] = 0; });
+      var columns = {};
+      graph.nodes.forEach(function (node) { var d = depth[node.id] || 0; (columns[d] || (columns[d] = [])).push(node); });
+      var maxDepth = Math.max.apply(null, Object.keys(columns).map(Number).concat([0]));
+      var maxRows = 1;
+      Object.keys(columns).forEach(function (key) { maxRows = Math.max(maxRows, columns[key].length); columns[key].forEach(function (node, row) { positions[node.id] = { x:margin + Number(key) * colGap, y:margin + row * rowGap }; }); });
+      width = Math.max(940, margin * 2 + nodeWidth + maxDepth * colGap);
+      var maxAutoNodeHeight = Math.max.apply(null, graph.nodes.map(function (node) { return graphNodeHeight(node.raw); }));
+      height = Math.max(300, margin * 2 + maxAutoNodeHeight + Math.max(0, maxRows - 1) * rowGap);
+      return { positions:positions, width:width, height:height, source:"connection-based layout" };
+    }
+    function renderGraphCanvas(selectedId) {
+      var canvas = document.getElementById("graph-canvas");
+      var note = document.getElementById("graph-map-note");
+      if (!canvas) return;
+      canvas.replaceChildren();
+      if (!graph.nodes.length) {
+        var stage = document.getElementById("graph-canvas-stage");
+        currentGraphLayout = null;
+        stage.style.width = ""; stage.style.height = "";
+        canvas.style.position = "relative"; canvas.style.left = ""; canvas.style.top = "";
+        canvas.style.width = ""; canvas.style.height = ""; canvas.style.transform = "none";
+        var empty = el("div", "graph-map-empty", "Load a .dyn file to view its nodes and wires here."); canvas.appendChild(empty);
+        note.textContent = "Read-only view · saved graph structure only; no live Dynamo preview.";
+        return;
+      }
+      var layout = graphCanvasLayout();
+      currentGraphLayout = layout;
+      var viewport = document.getElementById("graph-canvas-viewport");
+      var stage = document.getElementById("graph-canvas-stage");
+      stage.style.width = Math.max(layout.width * graphZoom, viewport.clientWidth) + "px";
+      stage.style.height = Math.max(layout.height * graphZoom, viewport.clientHeight) + "px";
+      canvas.style.position = "absolute"; canvas.style.left = "0"; canvas.style.top = "0";
+      canvas.style.width = layout.width + "px"; canvas.style.height = layout.height + "px";
+      canvas.style.transformOrigin = "top left"; canvas.style.transform = "scale(" + graphZoom + ")";
+      note.removeAttribute("data-wire-warning");
+      note.textContent = "Layout: " + layout.source + ". Click a node to select it. String/code values appear when the .dyn file stores them; runtime previews are not available.";
+      var svgNS = "http://www.w3.org/2000/svg";
+      var wires = document.createElementNS(svgNS, "svg"); wires.setAttribute("class", "graph-wire-layer"); wires.setAttribute("width", layout.width); wires.setAttribute("height", layout.height); wires.setAttribute("viewBox", "0 0 " + layout.width + " " + layout.height); wires.setAttribute("aria-hidden", "true");
+      var drawnWireCount = 0;
+      graph.connectors.forEach(function (connector) {
+        var start = graphConnectionNodeId(connector, "start");
+        var end = graphConnectionNodeId(connector, "end");
+        var from = layout.positions[start], to = layout.positions[end]; if (!from || !to) return;
+        var fromNode = graph.nodes.find(function (node) { return node.id === start; });
+        var toNode = graph.nodes.find(function (node) { return node.id === end; });
+        var fromHeight = graphNodeHeight(fromNode.raw), toHeight = graphNodeHeight(toNode.raw);
+        var outIndex = connectorPortIndex(connector, "output"), inIndex = connectorPortIndex(connector, "input");
+        var sx = from.x + 212, sy = from.y + graphPortY(fromNode.raw, "output", outIndex, fromHeight), tx = to.x, ty = to.y + graphPortY(toNode.raw, "input", inIndex, toHeight), bend = Math.max(38, Math.abs(tx - sx) * 0.42);
+        var path = document.createElementNS(svgNS, "path"); path.setAttribute("class", "graph-wire" + (start === selectedId || end === selectedId ? " graph-wire-selected" : "")); path.setAttribute("d", "M " + sx + " " + sy + " C " + (sx + bend) + " " + sy + ", " + (tx - bend) + " " + ty + ", " + tx + " " + ty); wires.appendChild(path); drawnWireCount++;
+      });
+      canvas.appendChild(wires);
+      if (graph.connectors.length && !drawnWireCount) { note.textContent += " No wires mapped: " + graph.connectors.length + " saved connectors did not resolve to node ports."; note.setAttribute("data-wire-warning", "true"); }
+      else if (graph.connectors.length) { note.textContent += " Showing " + drawnWireCount + " of " + graph.connectors.length + " saved connectors."; }
+      else { note.textContent += " No connectors are stored in this graph."; }
+      graph.nodes.forEach(function (node) {
+        var pos = layout.positions[node.id]; var card = document.createElement("button"); card.type = "button"; card.className = "graph-node-card"; card.style.left = pos.x + "px"; card.style.top = pos.y + "px"; card.setAttribute("aria-pressed", String(node.id === selectedId)); card.setAttribute("aria-label", "Select node " + node.name + ", " + graphNodeVisualMeta(node.raw)); card.dataset.gleanId = "graph-node-" + node.id.replace(/[^a-zA-Z0-9_-]/g, "-");
+        card.appendChild(el("span", "graph-node-head", node.name));
+        card.appendChild(el("span", "graph-node-meta", graphNodeVisualMeta(node.raw)));
+        var io = el("div", "graph-node-io");
+        var inputColumn = el("div", "graph-node-port-column graph-node-inputs");
+        graphPortNames(node.raw.Inputs || node.raw.inputs).forEach(function (portName) { var row = el("div", "graph-node-port"); row.appendChild(el("span", "graph-port-dot")); row.appendChild(el("span", "", portName)); inputColumn.appendChild(row); });
+        var outputColumn = el("div", "graph-node-port-column graph-node-outputs");
+        graphPortNames(node.raw.Outputs || node.raw.outputs).forEach(function (portName) { var row = el("div", "graph-node-port"); row.appendChild(el("span", "", portName)); row.appendChild(el("span", "graph-port-dot")); outputColumn.appendChild(row); });
+        io.appendChild(inputColumn); io.appendChild(outputColumn); card.appendChild(io);
+        var value = graphLiteralText(node.raw); var valueLine = el("span", "graph-node-value", value); card.appendChild(valueLine);
+        card.addEventListener("click", function () {
+          document.getElementById("selected-graph-node").value = node.id;
+          document.getElementById("manual-node").value = node.name;
+          renderGraphCanvas(node.id);
+          explainNode(node.name, node.id, document.getElementById("graph-question").value.trim());
+        });
+        canvas.appendChild(card);
+      });
+    }
+    function normalizeGraphId(value) { return String(value || "").trim().replace(/[{}]/g, "").toLowerCase(); }
+    function graphNodeId(node, index) { return normalizeGraphId(node.Id || node.id || node.GUID || node.guid || node.Uuid || node.uuid || node.NodeId || node.nodeId || ("node-" + index)); }
+    function endpoint(connector, names) {
+      var aliases = names.concat(["Source", "source", "Target", "target", "From", "from", "To", "to", "SourceNode", "sourceNode", "TargetNode", "targetNode", "SourceNodeId", "sourceNodeId", "TargetNodeId", "targetNodeId", "StartNode", "startNode", "EndNode", "endNode"]);
+      for (var i = 0; i < aliases.length; i++) {
+        var value = connector && connector[aliases[i]];
+        if (value === undefined || value === null) continue;
+        if (typeof value === "object") value = value.NodeId || value.nodeId || value.Id || value.id || value.GUID || value.guid || value.Uuid || value.uuid || value.Node || value.node || "";
+        if (value !== "") return normalizeGraphId(value);
+      }
+      return "";
+    }
+    function graphConnectionNodeId(connector, side) {
+      var names = side === "start" ? ["Start", "start", "StartNodeId", "startNodeId", "StartId", "startId"] : ["End", "end", "EndNodeId", "endNodeId", "EndId", "endId"];
+      var id = endpoint(connector, names);
+      var port = graph.portToNode && graph.portToNode[id];
+      return port ? port.nodeId : id;
+    }
+    function connectorPortIndex(connector, kind) {
+      var side = kind === "output" ? "start" : "end";
+      var names = side === "start" ? ["Start", "start", "StartNodeId", "startNodeId", "StartId", "startId"] : ["End", "end", "EndNodeId", "endNodeId", "EndId", "endId"];
+      var endpointId = endpoint(connector, names);
+      var portInfo = graph.portToNode && graph.portToNode[endpointId];
+      if (portInfo && portInfo.direction === kind) return portInfo.index;
+      var ports = connector && (connector.Ports || connector.ports);
+      if (!Array.isArray(ports)) return 0;
+      var target = kind.toLowerCase();
+      for (var i = 0; i < ports.length; i++) {
+        var type = graphText(ports[i] && (ports[i].Type || ports[i].type)).toLowerCase();
+        if (type.indexOf(target) !== -1) {
+          var index = Number(ports[i].Index !== undefined ? ports[i].Index : ports[i].index);
+          return isFinite(index) ? index : 0;
+        }
+      }
+      return 0;
+    }
+    function graphNodeHeight(node) {
+      var rows = Math.max(1, graphPortNames(node && (node.Inputs || node.inputs)).length, graphPortNames(node && (node.Outputs || node.outputs)).length);
+      return Math.max(88, 44 + rows * 17 + (graphLiteralText(node) ? 28 : 0));
+    }
+    function graphPortY(node, kind, index, cardHeight) {
+      var ports = graphPortNames(node && (kind === "input" ? (node.Inputs || node.inputs) : (node.Outputs || node.outputs)));
+      if (!ports.length) return cardHeight / 2;
+      return Math.min(cardHeight - 9, 34 + Math.max(0, index) * 17 + 8);
+    }
+    function changeGraphZoom(value, clientX, clientY) {
+      var next = Math.max(0.25, Math.min(2.5, value));
+      var viewport = document.getElementById("graph-canvas-viewport");
+      var old = graphZoom;
+      var localX = viewport ? viewport.clientWidth / 2 : 0;
+      var localY = viewport ? viewport.clientHeight / 2 : 0;
+      if (viewport && clientX !== undefined && clientY !== undefined) {
+        var rect = viewport.getBoundingClientRect();
+        localX = clientX - rect.left; localY = clientY - rect.top;
+      }
+      var contentX = viewport ? (viewport.scrollLeft + localX) / old : 0;
+      var contentY = viewport ? (viewport.scrollTop + localY) / old : 0;
+      graphZoom = next;
+      document.getElementById("graph-zoom-level").textContent = Math.round(graphZoom * 100) + "%";
+      if (currentGraphLayout && viewport) {
+        var stage = document.getElementById("graph-canvas-stage");
+        var canvas = document.getElementById("graph-canvas");
+        stage.style.width = Math.max(currentGraphLayout.width * graphZoom, viewport.clientWidth) + "px";
+        stage.style.height = Math.max(currentGraphLayout.height * graphZoom, viewport.clientHeight) + "px";
+        canvas.style.transform = "scale(" + graphZoom + ")";
+        viewport.scrollLeft = Math.max(0, contentX * graphZoom - localX);
+        viewport.scrollTop = Math.max(0, contentY * graphZoom - localY);
+      }
+    }
+    function syncNodeOptions() {
+      var errorSelect = document.getElementById("error-node");
+      var graphSelect = document.getElementById("selected-graph-node");
+      var search = document.getElementById("graph-node-search");
+      var filter = search.value.trim().toLowerCase();
+      var counts = {};
+      graph.nodes.forEach(function (node) { counts[node.name] = (counts[node.name] || 0) + 1; });
+      [errorSelect, graphSelect].forEach(function (select) {
+        var prior = select.value;
+        select.replaceChildren();
+        var matches = select === graphSelect && filter ? graph.nodes.filter(function (node) { return graphNodeSearchText(node).indexOf(filter) !== -1; }) : graph.nodes;
+        var placeholder = document.createElement("option"); placeholder.value = "";
+        placeholder.textContent = !graph.nodes.length ? (select === errorSelect ? "Select after loading a .dyn file, or leave blank" : "Load a .dyn file first") : (matches.length ? "Choose from " + matches.length + " node" + (matches.length === 1 ? "" : "s") : "No nodes match this filter");
+        select.appendChild(placeholder);
+        matches.forEach(function (node) { var opt = document.createElement("option"); opt.value = node.id; opt.textContent = graphNodeOptionLabel(node, counts); select.appendChild(opt); });
+        select.value = matches.some(function (n) { return n.id === prior; }) ? prior : "";
+        if (select === graphSelect) select.disabled = graph.nodes.length === 0;
+      });
+      search.disabled = graph.nodes.length === 0;
+    }
+    function loadGraph(file) {
+      var note = document.getElementById("graph-file-note");
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var data = JSON.parse(String(reader.result || ""));
+          var rawNodes = Array.isArray(data.Nodes) ? data.Nodes : (Array.isArray(data.nodes) ? data.nodes : []);
+          var rawConnectors = Array.isArray(data.Connectors) ? data.Connectors : (Array.isArray(data.connectors) ? data.connectors : []);
+          if (!rawNodes.length && !rawConnectors.length) throw new Error("No common Dynamo Nodes/Connectors collections were found.");
+          graph.fileName = file.name;
+          var nodeViews = data.View && data.View.NodeViews;
+          var graphNodeViews = {};
+          if (Array.isArray(nodeViews)) nodeViews.forEach(function (view) {
+            var viewId = normalizeGraphId(view && (view.Id || view.id));
+            if (viewId) graphNodeViews[viewId] = view;
+          });
+          graph.nodes = rawNodes.map(function (node, index) {
+            var id = graphNodeId(node, index);
+            var shownName = graphText(graphNodeViews[id] && graphNodeViews[id].Name);
+            return { id:id, name:shownName || graphNodeName(node), raw:node };
+          });
+          graph.connectors = rawConnectors;
+          graph.groups = Array.isArray(data.View && data.View.Annotations) ? data.View.Annotations.map(function (group) { return { title:graphText(group && group.Title), nodeIds:Array.isArray(group && group.Nodes) ? group.Nodes.map(normalizeGraphId) : [] }; }).filter(function (group) { return group.title && group.nodeIds.length; }) : [];
+          graph.portToNode = {};
+          graph.nodes.forEach(function (node) {
+            [["Inputs", "input"], ["Outputs", "output"]].forEach(function (pair) {
+              var ports = node.raw[pair[0]] || node.raw[pair[0].toLowerCase()];
+              if (!Array.isArray(ports)) return;
+              ports.forEach(function (port, index) {
+                var portId = normalizeGraphId(port && (port.Id || port.id));
+                if (portId) graph.portToNode[portId] = { nodeId:node.id, direction:pair[1], index:index, name:graphPortLabel(port) };
+              });
+            });
+          });
+          graph.viewPositions = {};
+          if (Array.isArray(nodeViews)) nodeViews.forEach(function (view) {
+            var viewId = normalizeGraphId(view && (view.Id || view.id));
+            var x = Number(view && (view.X !== undefined ? view.X : view.x));
+            var y = Number(view && (view.Y !== undefined ? view.Y : view.y));
+            if (viewId && isFinite(x) && isFinite(y)) graph.viewPositions[viewId] = { x:x, y:y };
+          });
+          var summary = document.getElementById("graph-summary");
+          summary.replaceChildren(); summary.hidden = false;
+          var strong = document.createElement("strong"); strong.textContent = file.name; summary.appendChild(strong);
+          summary.appendChild(document.createTextNode(" · " + graph.nodes.length + " nodes · " + graph.connectors.length + " connectors. Metadata read in this browser only."));
+          note.textContent = "Graph loaded locally. No runtime state, preview values, or Revit model data are available from this saved file.";
+          syncNodeOptions();
+          renderGraphCanvas("");
+        } catch (error) {
+          graph = { fileName: "", nodes: [], connectors: [], portToNode: {}, viewPositions: {}, groups: [] };
+          syncNodeOptions();
+          renderGraphCanvas("");
+          document.getElementById("graph-summary").hidden = true;
+          note.textContent = "Could not parse this .dyn structure locally: " + error.message;
+        }
+      };
+      reader.onerror = function () { note.textContent = "The selected file could not be read in this browser."; };
+      reader.readAsText(file);
+    }
+    function connectionsFor(nodeId) {
+      var incoming = [], outgoing = [];
+      graph.connectors.forEach(function (c) {
+        var start = graphConnectionNodeId(c, "start");
+        var end = graphConnectionNodeId(c, "end");
+        if (end === nodeId) incoming.push(start);
+        if (start === nodeId) outgoing.push(end);
+      });
+      function names(ids) { return ids.map(function (id) { var found = graph.nodes.find(function (n) { return n.id === id; }); return found ? found.name : "Connected node"; }); }
+      return { incoming: names(incoming), outgoing: names(outgoing) };
+    }
+    function graphFlowAnalysis() {
+      var nodeById = {}, indegree = {}, outgoing = {}, incoming = {}, edgeKeys = {}, edges = [];
+      graph.nodes.forEach(function (node) { nodeById[node.id] = node; indegree[node.id] = 0; outgoing[node.id] = []; incoming[node.id] = []; });
+      graph.connectors.forEach(function (connector) {
+        var start = graphConnectionNodeId(connector, "start");
+        var end = graphConnectionNodeId(connector, "end");
+        if (!nodeById[start] || !nodeById[end]) return;
+        var key = start + "→" + end;
+        if (edgeKeys[key]) return;
+        edgeKeys[key] = true;
+        edges.push({ start:start, end:end });
+        outgoing[start].push(end); incoming[end].push(start); indegree[end]++;
+      });
+      var ready = graph.nodes.filter(function (node) { return indegree[node.id] === 0; }).map(function (node) { return node.id; });
+      var ordered = [], cursor = 0;
+      while (cursor < ready.length) {
+        var id = ready[cursor++]; ordered.push(id);
+        outgoing[id].forEach(function (target) { indegree[target]--; if (indegree[target] === 0) ready.push(target); });
+      }
+      var cyclic = graph.nodes.filter(function (node) { return ordered.indexOf(node.id) === -1; }).map(function (node) { return node.id; });
+      cyclic.forEach(function (id) { ordered.push(id); });
+      return { ordered:ordered, incoming:incoming, outgoing:outgoing, edges:edges, cyclic:cyclic };
+    }
+    function graphNodeSavedValue(node) {
+      if (!node) return "";
+      var value = graphLiteralText(node.raw);
+      if (!value) return "";
+      value = value.trim();
+      if (node.raw && typeof node.raw.Code === "string") {
+        var codeString = value.match(/^"([\s\S]*)"\s*;?$/);
+        if (codeString) value = codeString[1];
+      }
+      return value;
+    }
+    function graphSourceAtInput(targetId, inputName) {
+      var wanted = normalize(inputName);
+      for (var i = 0; i < graph.connectors.length; i++) {
+        var connector = graph.connectors[i];
+        var endId = endpoint(connector, ["End", "end", "EndNodeId", "endNodeId", "EndId", "endId"]);
+        var endPort = graph.portToNode && graph.portToNode[endId];
+        if (!endPort || endPort.nodeId !== targetId || endPort.direction !== "input") continue;
+        if (wanted && normalize(endPort.name) !== wanted) continue;
+        var startId = endpoint(connector, ["Start", "start", "StartNodeId", "startNodeId", "StartId", "startId"]);
+        var startPort = graph.portToNode && graph.portToNode[startId];
+        var sourceId = startPort ? startPort.nodeId : graphConnectionNodeId(connector, "start");
+        var source = graph.nodes.find(function (node) { return node.id === sourceId; });
+        if (source) return source;
+      }
+      return null;
+    }
+    function graphTraceInputValue(targetId, inputName, depth) {
+      if (depth < 0) return "";
+      var source = graphSourceAtInput(targetId, inputName);
+      if (!source) return "";
+      var value = graphNodeSavedValue(source);
+      if (value) return value;
+      return graphTraceInputValue(source.id, "object", depth - 1);
+    }
+    function graphParameterName(nodeId) {
+      return graphTraceInputValue(nodeId, "parameterName", 2);
+    }
+    function graphDisplayCategory(value) {
+      return String(value || "").replace(/^OST_/, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+    }
+    function graphIsLongNote(node) {
+      return node && /^(string|text)$/i.test(node.name) && graphNodeSavedValue(node).length > 48;
+    }
+    function graphWorkflowGroups(flow) {
+      var groups = [], notes = [], assigned = {};
+      (graph.groups || []).forEach(function (savedGroup) {
+        var ids = savedGroup.nodeIds.filter(function (id) { return graph.nodes.some(function (node) { return node.id === id; }) && !assigned[id]; });
+        if (!ids.length) return;
+        ids.forEach(function (id) { assigned[id] = true; });
+        groups.push({ title:savedGroup.title, nodeIds:ids });
+      });
+      graph.nodes.forEach(function (node) {
+        if (assigned[node.id]) return;
+        var pending = [node.id], ids = [];
+        assigned[node.id] = true;
+        while (pending.length) {
+          var id = pending.pop(); ids.push(id);
+          (flow.outgoing[id] || []).concat(flow.incoming[id] || []).forEach(function (next) { if (!assigned[next]) { assigned[next] = true; pending.push(next); } });
+        }
+        if (ids.length === 1 && graphIsLongNote(graph.nodes.find(function (item) { return item.id === ids[0]; }))) {
+          notes.push(graphNodeSavedValue(graph.nodes.find(function (item) { return item.id === ids[0]; })));
+        } else groups.push({ title:"Connected flow " + (groups.length + 1), nodeIds:ids });
+      });
+      return { groups:groups, notes:notes };
+    }
+    function graphSummarizeWorkflow(group, flow) {
+      var ids = group.nodeIds;
+      var members = ids.map(function (id) { return graph.nodes.find(function (node) { return node.id === id; }); }).filter(Boolean);
+      function matching(name) { return members.filter(function (node) { return node.name.toLowerCase() === name.toLowerCase(); }); }
+      var phrases = [];
+      var classNode = matching("Element Classes")[0];
+      var classCollector = matching("All Elements of Class").length > 0;
+      if (classNode && classCollector) phrases.push("It selects the " + (graphNodeSavedValue(classNode) || "specified") + " class and collects matching elements from the active model.");
+      var categoryNode = matching("Categories")[0];
+      var categoryCollector = matching("All Elements of Category").length > 0;
+      if (categoryNode && categoryCollector) phrases.push("It selects the " + graphDisplayCategory(graphNodeSavedValue(categoryNode) || "specified") + " category and collects its elements.");
+      if (matching("Select Model Element").length && matching("Element.Parameters").length) phrases.push("A separate branch lets the user select one model element and inspect its available parameters.");
+      var filter = matching("List.FilterByBoolMask")[0];
+      if (filter) {
+        var mask = graphSourceAtInput(filter.id, "mask");
+        var predicate = mask && mask.name === "String.Contains" ? mask : null;
+        if (predicate) {
+          var textNode = graphSourceAtInput(predicate.id, "string");
+          var baseRead = textNode && textNode.name === "String from Object" ? graphSourceAtInput(textNode.id, "object") : textNode;
+          var testedParameter = baseRead && baseRead.name === "Element.GetParameterValueByName" ? graphParameterName(baseRead.id) : "a parameter value";
+          var selectedText = graphTraceInputValue(predicate.id, "searchFor", 2);
+          phrases.push("It filters that collection by checking whether each element’s “" + (testedParameter || "parameter") + "” text contains “" + (selectedText || "the selected search text") + "”.");
+        } else phrases.push("It filters the collected elements using a saved Boolean mask.");
+      }
+      var sums = matching("Math.Sum");
+      var sumReadIds = {};
+      sums.forEach(function (sum) {
+        var source = graphSourceAtInput(sum.id, "values");
+        if (source && source.name === "Element.GetParameterValueByName") {
+          var parameter = graphParameterName(source.id);
+          sumReadIds[source.id] = true;
+          phrases.push("It reads each matching element’s “" + (parameter || "numeric") + "” value and sums those values.");
+        } else phrases.push("It sums the connected values.");
+      });
+      var setters = matching("Element.SetParameterByName");
+      setters.forEach(function (setter) {
+        var targetParameter = graphTraceInputValue(setter.id, "parameterName", 1) || "the named target parameter";
+        var valueSource = graphSourceAtInput(setter.id, "value");
+        var sourceParameter = "";
+        if (valueSource && valueSource.name === "String from Object") {
+          var read = graphSourceAtInput(valueSource.id, "object");
+          if (read && read.name === "Element.GetParameterValueByName") sourceParameter = graphParameterName(read.id);
+        } else if (valueSource && valueSource.name === "Element.GetParameterValueByName") sourceParameter = graphParameterName(valueSource.id);
+        if (sourceParameter) phrases.push("For each collected element, it reads “" + sourceParameter + "” and writes that value to “" + targetParameter + "”.");
+        else phrases.push("It writes the connected value to the “" + targetParameter + "” parameter on the connected elements.");
+      });
+      var handledReads = Object.keys(sumReadIds);
+      members.filter(function (node) { return node.name === "Element.GetParameterValueByName" && !sumReadIds[node.id]; }).forEach(function (read) {
+        var parameter = graphParameterName(read.id);
+        var connectedToMask = members.some(function (candidate) { return candidate.name === "String from Object" && graphSourceAtInput(candidate.id, "object") === read; });
+        var connectedToSetter = setters.some(function (setter) {
+          var valueSource = graphSourceAtInput(setter.id, "value");
+          return valueSource && valueSource.name === "String from Object" && graphSourceAtInput(valueSource.id, "object") === read;
+        });
+        if (!connectedToMask && !connectedToSetter && parameter) phrases.push("It also reads each element’s “" + parameter + "” value.");
+      });
+      if (!phrases.length) {
+        var operations = members.filter(function (node) { return !/^(string|categories|element classes|levels|code block)$/i.test(node.name); }).map(function (node) { return graphDescription(node.raw).split(/[\r\n]/)[0]; }).filter(Boolean);
+        phrases.push(operations.length ? operations.join(" Then, ") + "." : "This group contains saved nodes, but the offline explainer cannot infer a reliable operation from their connections.");
+      }
+      if (/count|number|nos of/i.test(group.title) && !matching("Math.Sum").length && !members.some(function (node) { return /count/i.test(node.name); })) phrases.push("Note: the group title suggests a count, but no count node is connected here, so this saved branch does not produce an element count.");
+      return phrases.join(" ");
+    }
+    function explainWholeGraph(question) {
+      var panel = document.getElementById("graph-result");
+      if (!graph.nodes.length) { renderEmpty(panel, "Load a graph first", "Choose a Dynamo .dyn file to explain its nodes and saved connections."); return; }
+      var flow = graphFlowAnalysis();
+      var workflow = graphWorkflowGroups(flow);
+      var out = clearPanel(panel);
+      addTitle(out, graph.fileName || "Whole graph", "Connected workflow summary · saved structure only");
+      addPara(out, "The saved graph contains " + graph.nodes.length + " nodes and " + flow.edges.length + " distinct resolved node-to-node links. The connected branches are summarized below as workflows, not as separate node definitions.");
+      workflow.groups.forEach(function (group) {
+        addLabel(out, group.title);
+        addPara(out, graphSummarizeWorkflow(group, flow));
+      });
+      if (workflow.notes.length) {
+        addLabel(out, "Unconnected notes");
+        addList(out, workflow.notes, false);
+      }
+      if (flow.cyclic.length) addPara(out, "Some connected nodes form a cycle or depend on one; their execution order cannot be determined from connections alone.", "caution");
+      if (question) addPara(out, "Your question: “" + question + "”. This summary cannot inspect runtime previews or confirm results; use Watch nodes in Dynamo to verify actual values.", "caution");
+      else addPara(out, "This summary is inferred from saved group titles, node types, literal values, and connectors. It does not run Dynamo or inspect the Revit model or runtime results.", "caution");
+    }
+    function explainNode(name, nodeId, question) {
+      var panel = document.getElementById("graph-result");
+      var rawName = name.trim();
+      if (!rawName) { renderEmpty(panel, "Choose or enter a node name", "Load a .dyn graph or type a node/group name to continue."); return; }
+      var item = nodeGlossary.find(function (entry) { return entry.match.test(rawName); });
+      var out = clearPanel(panel);
+      if (item) {
+        addTitle(out, item.name, "Local node reference · not live execution data");
+        addPara(out, item.what);
+        addLabel(out, "Inputs"); addPara(out, item.inputs);
+        addLabel(out, "Outputs"); addPara(out, item.outputs);
+        addLabel(out, "What to inspect"); addPara(out, item.inspect);
+      } else {
+        addTitle(out, rawName, "No local definition available");
+        addPara(out, "The graph file can show this node’s label and saved connections, but this offline prototype has no reliable definition for the node. It may be a package node, custom node, or version-specific node.");
+        addLabel(out, "To understand it"); addList(out, ["Check the node’s tooltip/help in your installed Dynamo version.", "Identify the package and version if the node is not built in.", "Inspect the upstream wire and the node output preview in Dynamo."], true);
+      }
+      if (nodeId) {
+        var flow = connectionsFor(nodeId);
+        var topology = el("div", "topology");
+        var upstream = el("div", "topology-block"); upstream.appendChild(el("h4", "", "Connected into this node")); upstream.appendChild(el("p", "", flow.incoming.length ? flow.incoming.join(" · ") : "No saved upstream connection found.")); topology.appendChild(upstream);
+        var downstream = el("div", "topology-block"); downstream.appendChild(el("h4", "", "Connected from this node")); downstream.appendChild(el("p", "", flow.outgoing.length ? flow.outgoing.join(" · ") : "No saved downstream connection found.")); topology.appendChild(downstream);
+        out.appendChild(topology);
+      }
+      if (question) addPara(out, "Your question: “" + question + "”. This page can’t inspect runtime previews; use Dynamo Watch nodes to confirm the actual data shape.", "caution");
+      else addPara(out, "This explanation is based on the saved node label and a small offline glossary, not the live Revit model or current Dynamo preview.", "caution");
+    }
+    document.querySelectorAll("[data-tool-target]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var target = button.getAttribute("data-tool-target");
+        document.querySelectorAll(".tool-section").forEach(function (section) { section.hidden = section.id !== target; });
+        document.querySelectorAll("[data-tool-target]").forEach(function (item) { item.setAttribute("aria-pressed", String(item === button)); });
+      });
+    });
+    document.getElementById("error-images").addEventListener("change", function (event) { addImageFiles(event.target.files); event.target.value = ""; });
+    var imagePaste = document.getElementById("error-image-paste");
+    imagePaste.addEventListener("paste", function (event) {
+      var items = event.clipboardData && event.clipboardData.items; if (!items) return;
+      var pasted = []; for (var i = 0; i < items.length; i++) if (items[i].type && items[i].type.indexOf("image/") === 0) { var file = items[i].getAsFile(); if (file) pasted.push(file); }
+      if (pasted.length) { event.preventDefault(); addImageFiles(pasted); }
+    });
+    imagePaste.addEventListener("dragover", function (event) { event.preventDefault(); imagePaste.classList.add("dragover"); });
+    imagePaste.addEventListener("dragleave", function () { imagePaste.classList.remove("dragover"); });
+    imagePaste.addEventListener("drop", function (event) { event.preventDefault(); imagePaste.classList.remove("dragover"); addImageFiles(event.dataTransfer && event.dataTransfer.files); });
+    // ---- AI backend (Cloudflare Worker -> Gemini). Set this to your deployed worker URL. ----
+    var AI_ENDPOINT = "https://dynamo-sidekick-api.shankar-dynamo.workers.dev";
+    function fileToBase64(file) {
+      return new Promise(function (resolve, reject) {
+        var r = new FileReader();
+        r.onload = function () { resolve(String(r.result).split(",")[1] || ""); };
+        r.onerror = reject; r.readAsDataURL(file);
+      });
+    }
+    function graphSummaryForAI(focusName) {
+      var lines = ["File: " + (graph.fileName || "unknown"), "Nodes (" + graph.nodes.length + "):"];
+      graph.nodes.slice(0, 150).forEach(function (n) {
+        var v = graphNodeSavedValue(n);
+        lines.push("- " + n.name + (graphCategory(n.raw) ? " [" + graphCategory(n.raw) + "]" : "") + (v ? " value=" + v.slice(0, 120) : ""));
+      });
+      var flow = graphFlowAnalysis(); var nameOf = {};
+      graph.nodes.forEach(function (n) { nameOf[n.id] = n.name; });
+      lines.push("Connections (" + flow.edges.length + "):");
+      flow.edges.slice(0, 250).forEach(function (e) { lines.push("- " + nameOf[e.start] + " -> " + nameOf[e.end]); });
+      if (focusName) lines.push("Selected node: " + focusName);
+      return lines.join("\n");
+    }
+    async function askAI(kind, text, panelId, images) {
+      var panel = document.getElementById(panelId);
+      if (!AI_ENDPOINT) { renderEmpty(panel, "AI is not connected", "Set AI_ENDPOINT in the page script to your deployed backend URL. See backend/README.md."); return; }
+      if (!text.trim()) { renderEmpty(panel, "Nothing to send", "Enter some text first."); return; }
+      renderEmpty(panel, "Asking the AI…", "This can take a few seconds.");
+      try {
+        var imgs = [];
+        for (var i = 0; images && i < Math.min(images.length, 3); i++) imgs.push({ mimeType: images[i].file.type, data: await fileToBase64(images[i].file) });
+        var res = await fetch(AI_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: kind, text: text, images: imgs }) });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error(data.error || ("Request failed (" + res.status + ")"));
+        var out = clearPanel(panel);
+        addTitle(out, "AI answer", "Generated by Gemini · may be wrong, verify before use");
+        String(data.answer).split(/\n{2,}/).forEach(function (p) { addPara(out, p.trim()); });
+      } catch (err) {
+        renderEmpty(panel, "AI request failed", err.message);
+      }
+    }
+    document.getElementById("ai-error").addEventListener("click", function () {
+      var t = document.getElementById("error-text").value.trim();
+      var nodeId = document.getElementById("error-node").value;
+      var node = graph.nodes.find(function (n) { return n.id === nodeId; });
+      askAI("error", t + (node ? "\nNode showing the warning: " + node.name : ""), "error-result", errorImages);
+    });
+    document.getElementById("ai-workflow").addEventListener("click", function () { askAI("workflow", document.getElementById("task-text").value, "workflow-result"); });
+    document.getElementById("ai-graph").addEventListener("click", function () {
+      if (!graph.nodes.length) { renderEmpty(document.getElementById("graph-result"), "Load a .dyn file first", "The AI needs the graph to explain."); return; }
+      var id = document.getElementById("selected-graph-node").value;
+      var sel = graph.nodes.find(function (n) { return n.id === id; });
+      var focus = sel ? sel.name : document.getElementById("manual-node").value.trim();
+      var q = document.getElementById("graph-question").value.trim();
+      askAI("graph", graphSummaryForAI(focus) + (q ? "\nQuestion: " + q : "\nExplain this graph."), "graph-result");
+    });
+    document.getElementById("review-error").addEventListener("click", function () { reviewError(document.getElementById("error-text").value); });
+    document.getElementById("example-error").addEventListener("click", function () { document.getElementById("error-text").value = "Warning: Dereferencing a non-pointer."; reviewError(document.getElementById("error-text").value); });
+    document.getElementById("suggest-workflow").addEventListener("click", function () { renderWorkflow(document.getElementById("task-text").value); });
+    document.getElementById("example-task").addEventListener("click", function () { var task = "Find all doors on Level 1 and update their Mark parameter"; document.getElementById("task-text").value = task; renderWorkflow(task); });
+    document.getElementById("dyn-file").addEventListener("change", function (event) { loadGraph(event.target.files && event.target.files[0]); });
+    document.getElementById("graph-zoom-out").addEventListener("click", function () { changeGraphZoom(graphZoom - 0.1); });
+    document.getElementById("graph-zoom-in").addEventListener("click", function () { changeGraphZoom(graphZoom + 0.1); });
+    document.getElementById("graph-zoom-reset").addEventListener("click", function () { changeGraphZoom(1); });
+    document.getElementById("graph-canvas-viewport").addEventListener("wheel", function (event) {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      changeGraphZoom(graphZoom + (event.deltaY < 0 ? 0.1 : -0.1), event.clientX, event.clientY);
+    }, { passive:false });
+    document.getElementById("explain-graph").addEventListener("click", function () {
+      var id = document.getElementById("selected-graph-node").value;
+      var selected = graph.nodes.find(function (n) { return n.id === id; });
+      var name = selected ? selected.name : document.getElementById("manual-node").value;
+      explainNode(name, selected ? selected.id : "", document.getElementById("graph-question").value.trim());
+    });
+    document.getElementById("explain-whole-graph").addEventListener("click", function () {
+      explainWholeGraph(document.getElementById("graph-question").value.trim());
+    });
+    document.getElementById("graph-node-search").addEventListener("input", syncNodeOptions);
+    document.getElementById("selected-graph-node").addEventListener("change", function () {
+      var selected = graph.nodes.find(function (n) { return n.id === this.value; }, this);
+      if (selected) {
+        document.getElementById("manual-node").value = selected.name;
+        renderGraphCanvas(selected.id);
+        explainNode(selected.name, selected.id, document.getElementById("graph-question").value.trim());
+      } else renderGraphCanvas("");
+    });
+    document.getElementById("clear-graph").addEventListener("click", function () {
+      graph = { fileName: "", nodes: [], connectors: [], portToNode: {}, viewPositions: {}, groups: [] };
+      document.getElementById("dyn-file").value = "";
+      document.getElementById("graph-summary").hidden = true;
+      document.getElementById("graph-file-note").textContent = "No file loaded. The graph is read locally; this page does not modify or upload it.";
+      document.getElementById("manual-node").value = "";
+      document.getElementById("graph-question").value = "";
+      document.getElementById("graph-node-search").value = "";
+      syncNodeOptions();
+      renderGraphCanvas("");
+      renderEmpty(document.getElementById("graph-result"), "Graph explanation will appear here", "Load a .dyn file, select a node on the map for a focused explanation, or explain the whole graph by its saved connections.");
+    });
+
+    if (window.GleanBridge) {
+      window.GleanBridge.postMessage({ actionId: "export-pdf", type: "glean-add-menu", metadata: { label: "Export as PDF", icon: "export" } });
+      window.GleanBridge.onMessage("action", function (data) { if (data.actionId === "export-pdf") window.print(); });
+    }
+  }());
+  </script>
+
+<footer data-glean-ai-provenance="visible" role="contentinfo">Co-authored with AI from Glean · gen:da7ed6e603184c2e9fd728bf5f056e6a.10 · 2026-12-28T07:56:11Z</footer></body></html>
