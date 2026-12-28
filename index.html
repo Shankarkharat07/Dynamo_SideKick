@@ -189,6 +189,7 @@
 
     <div class="offline-note" data-glean-id="offline-status"><span class="dot" aria-hidden="true"></span><div><strong>Local prototype mode.</strong> These three tools use built-in examples and graph metadata only. Unknown errors or tasks are clearly marked as not covered; connect an approved AI backend later for open-ended answers. A selected .dyn file is read in this browser and is never uploaded.</div></div>
 
+    <div class="field" style="margin:14px 0 4px;max-width:420px"><label class="field-label" for="access-code">Access code (for AI answers)</label><input id="access-code" type="password" autocomplete="off" data-skip-annotation="" placeholder="Enter the code you were given"><span class="hint">Stored only in this browser. Without a valid code, only the local guide works.</span></div>
     <main class="tools" data-glean-id="three-student-tools">
       <section class="tool-section" id="error-reviewer" aria-labelledby="error-title" data-glean-id="error-reviewer-section">
         <div class="tool-heading-row">
@@ -965,6 +966,7 @@
     imagePaste.addEventListener("dragover", function (event) { event.preventDefault(); imagePaste.classList.add("dragover"); });
     imagePaste.addEventListener("dragleave", function () { imagePaste.classList.remove("dragover"); });
     imagePaste.addEventListener("drop", function (event) { event.preventDefault(); imagePaste.classList.remove("dragover"); addImageFiles(event.dataTransfer && event.dataTransfer.files); });
+    (function () { var box = document.getElementById("access-code"); try { box.value = localStorage.getItem("ds-access-code") || ""; } catch (e) {} box.addEventListener("change", function () { try { localStorage.setItem("ds-access-code", box.value.trim()); } catch (e) {} }); })();
     // ---- AI backend (Cloudflare Worker -> Gemini). Set this to your deployed worker URL. ----
     var AI_ENDPOINT = "https://dynamo-sidekick-api.shankar-dynamo.workers.dev";
     function fileToBase64(file) {
@@ -991,11 +993,13 @@
       var panel = document.getElementById(panelId);
       if (!AI_ENDPOINT) { renderEmpty(panel, "AI is not connected", "Set AI_ENDPOINT in the page script to your deployed backend URL. See backend/README.md."); return; }
       if (!text.trim()) { renderEmpty(panel, "Nothing to send", "Enter some text first."); return; }
+      var accessCode = document.getElementById("access-code").value.trim();
+      if (!accessCode) { renderEmpty(panel, "Access code needed", "Enter your access code above to use AI answers."); return; }
       renderEmpty(panel, "Asking the AI…", "This can take a few seconds.");
       try {
         var imgs = [];
         for (var i = 0; images && i < Math.min(images.length, 3); i++) imgs.push({ mimeType: images[i].file.type, data: await fileToBase64(images[i].file) });
-        var res = await fetch(AI_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: kind, text: text, images: imgs }) });
+        var res = await fetch(AI_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", "X-Access-Code": accessCode }, body: JSON.stringify({ kind: kind, text: text, images: imgs }) });
         var data = await res.json().catch(function () { return {}; });
         if (!res.ok) throw new Error(data.error || ("Request failed (" + res.status + ")"));
         var out = clearPanel(panel);
